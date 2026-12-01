@@ -8,7 +8,7 @@
 # directory (see README.md):
 #
 #   NMAP_SOURCE_DIR     nmap source tree, e.g. sources/nmap-7.993
-#   OPENSSL_SOURCE_DIR  OpenSSL 3.x source tree, e.g. sources/openssl-3.5.9
+#   OPENSSL_SOURCE_DIR  OpenSSL 3.x source tree, e.g. sources/openssl-3.5.10
 #   ALPINE_DIR          Alpine minirootfs tarball + apk/ build packages
 #                       (default: sources/alpine-3.22)
 #
@@ -48,7 +48,7 @@ Options:
   -h, --help         show this help
 
 Example:
-  $(basename "$0") sources/nmap-7.993 sources/openssl-3.5.9
+  $(basename "$0") sources/nmap-7.993 sources/openssl-3.5.10
 EOF
 }
 
