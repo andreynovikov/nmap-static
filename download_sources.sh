@@ -31,8 +31,8 @@ NMAP_DEFAULT_VERSION=7.993
 # Nmap Project Signing Key, see https://nmap.org/book/install.html#inst-integrity
 NMAP_KEY_FPR=436D66AB9A798425FDA0E3F801AF9F036B9355D0
 # OpenSSL and Alpine: change a version together with its SHA-256.
-OPENSSL_VERSION=3.5.9
-OPENSSL_SHA256=603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a
+OPENSSL_VERSION=3.5.10
+OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 ALPINE_VERSION=3.22.8
 ALPINE_SHA256=2d7f46af9b7e86ad64ebeba3fe9b75b62dd5b259e708afb2ab21268f627696e5
 # Packages for the build container; their dependencies are fetched too.
