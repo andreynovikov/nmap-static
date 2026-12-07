@@ -1,0 +1,57 @@
+# Copyright (c) 2026 Andrey Novikov
+# Licensed under the Nmap Public Source License v0.95; see LICENSE and NOTICE.
+
+name: Pull request checks
+
+# Every pull request to main: lint the shell scripts, then build the latest
+# stable nmap release with the pinned OpenSSL and Alpine and run the smoke
+# tests, the same way the release workflow does. The ruleset on main requires
+# the "shellcheck" and "build-and-test" checks to pass before a merge.
+#
+# Pull requests opened by the dependency update workflow don't trigger
+# pull_request runs (GitHub ignores events caused by GITHUB_TOKEN), so that
+# workflow starts this one through workflow_dispatch on the pull request's
+# branch; the checks land on the same commit and count for the pull request.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the pull request replaces the run for the previous one.
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Warnings and errors fail the check; style notes (such as SC2015 on
+      # the deliberate `[ ... ] && [ ... ] || die` guards) don't.
+      - name: Lint the shell scripts
+        run: shellcheck --severity=warning ./*.sh .github/scripts/*.sh
+
+  build-and-test:
+    name: build-and-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test the latest nmap release
+        run: |
+          version=$(.github/scripts/latest-nmap-version.sh)
+          echo "Building nmap $version"
+          .github/scripts/build-and-test.sh "$version"

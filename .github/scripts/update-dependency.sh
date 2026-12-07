@@ -117,7 +117,7 @@ Updates the pinned $name from $old to $new ([release notes]($notes)).
 
 - The new release was downloaded and $checked.
 - \`download_sources.sh\` pins the new version and checksum; the version mentions in the docs follow.
-- A test build of the latest nmap release with $name $new passed \`test_nmap_static.sh\` before this pull request was opened.
+- The pull request checks build the latest nmap release with $name $new and run \`test_nmap_static.sh\`; it can be merged once they pass.
 
 After this is merged, the release workflow rebuilds the current nmap release with $name $new and publishes it as \`<nmap version>-<build>\`.
 
