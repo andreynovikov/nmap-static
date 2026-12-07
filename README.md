@@ -79,11 +79,10 @@ in its 3.5 LTS line, and the Alpine 3.22 branch. When it finds one, it
 1. downloads the new release and checks its SHA-256 against every published
    checksum (GitHub and openssl.org; Alpine's release index and `.sha256` file);
 2. updates the pin in `download_sources.sh` and the version mentions in the docs;
-3. test-builds the latest nmap release with it and runs `test_nmap_static.sh`;
-4. opens a pull request, only if the test build passed.
+3. opens a pull request and starts the pull request checks on it (see below).
 
-Merging that pull request triggers the release workflow, which publishes the
-rebuild. Moving to a new OpenSSL or Alpine line (3.6, 3.23, ...) stays a manual
+Once the checks pass, merging that pull request triggers the release workflow,
+which publishes the rebuild. Moving to a new OpenSSL or Alpine line (3.6, 3.23, ...) stays a manual
 change of the pins at the top of `download_sources.sh`.
 
 Dependabot can't track versions pinned in a shell script. It keeps the GitHub
@@ -92,6 +91,23 @@ Actions used by the workflows up to date instead ([`.github/dependabot.yml`](.gi
 After an Alpine update, delete your local `sources/alpine-3.22` before running
 `download_sources.sh` again: its build packages belong to the old Alpine
 release. The script stops with that hint rather than mixing them.
+
+## Pull request checks
+
+[`.github/workflows/pull-request.yml`](.github/workflows/pull-request.yml)
+runs on every pull request to `main`:
+
+- `shellcheck` lints the shell scripts (warnings and errors fail it);
+- `build-and-test` builds the latest nmap release with the pinned OpenSSL and
+  Alpine, the same way a release is built, and runs `test_nmap_static.sh`.
+
+A ruleset on `main` requires both checks to pass before a pull request can be
+merged, and blocks force pushes and deleting the branch. Repository admins can
+still push to `main` directly.
+
+GitHub starts no workflows for pull requests that a workflow opened with its
+built-in token, so the dependency update workflow starts the checks on its own
+pull requests itself.
 
 ## Keeping the schedules alive
 

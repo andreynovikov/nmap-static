@@ -5,9 +5,10 @@ name: Dependency updates
 
 # Daily: look for new patch releases of the build inputs pinned in
 # download_sources.sh (OpenSSL in its LTS line, Alpine in its branch). For
-# each one, verify its checksum, update the pin, test-build the latest nmap
-# release with it, and open a pull request. Merging that pull request makes
-# the release workflow publish a rebuild.
+# each one, verify its checksum, update the pin and open a pull request, then
+# start the pull request checks (pull-request.yml) on it: the test build of
+# the latest nmap release must pass before the ruleset on main lets it merge.
+# Merging that pull request makes the release workflow publish a rebuild.
 #
 # Dependabot can't track these pins; it keeps the GitHub Actions up to date
 # instead (.github/dependabot.yml).
@@ -52,6 +53,7 @@ jobs:
     permissions:
       contents: write        # push the update branch
       pull-requests: write   # open the pull request
+      actions: write         # start the pull request checks
     strategy:
       fail-fast: false
       matrix:
@@ -78,10 +80,6 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Test build with the update
-        if: steps.update.outputs.changed == 'true' && steps.proposed.outputs.skip == 'false'
-        run: .github/scripts/build-and-test.sh "$(.github/scripts/latest-nmap-version.sh)"
-
       - name: Open a pull request
         if: steps.update.outputs.changed == 'true' && steps.proposed.outputs.skip == 'false'
         env:
@@ -96,3 +94,12 @@ jobs:
           git push origin "$BRANCH"
           gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" \
             --title "$TITLE" --body-file "$PR_BODY_FILE"
+
+      # A pull request opened with GITHUB_TOKEN triggers no pull_request
+      # runs; workflow_dispatch is the exception, and its checks land on the
+      # branch's commit, which is the pull request's head.
+      - name: Start the pull request checks
+        if: steps.update.outputs.changed == 'true' && steps.proposed.outputs.skip == 'false'
+        env:
+          BRANCH: ${{ steps.update.outputs.branch }}
+        run: gh workflow run pull-request.yml --ref "$BRANCH"
