@@ -11,7 +11,9 @@ name: Pull request checks
 # Pull requests opened by the dependency update workflow don't trigger
 # pull_request runs (GitHub ignores events caused by GITHUB_TOKEN), so that
 # workflow starts this one through workflow_dispatch on the pull request's
-# branch; the checks land on the same commit and count for the pull request.
+# branch. The check runs of a dispatched run don't count for a pull request,
+# even on its head commit, so a dispatched run also reports each job's result
+# as a commit status of the same name, which does.
 
 on:
   pull_request:
@@ -30,28 +32,54 @@ defaults:
   run:
     shell: bash
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  DISPATCHED: ${{ github.event_name == 'workflow_dispatch' }}
+
 jobs:
   shellcheck:
     name: shellcheck
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: write   # dispatched runs: report the result
     steps:
       - uses: actions/checkout@v7
+
+      - name: Report pending
+        if: env.DISPATCHED == 'true'
+        run: .github/scripts/report-status.sh "$GITHUB_JOB" pending
 
       # Warnings and errors fail the check; style notes (such as SC2015 on
       # the deliberate `[ ... ] && [ ... ] || die` guards) don't.
       - name: Lint the shell scripts
         run: shellcheck --severity=warning ./*.sh .github/scripts/*.sh
 
+      - name: Report the result
+        if: always() && env.DISPATCHED == 'true'
+        run: .github/scripts/report-status.sh "$GITHUB_JOB" "${{ job.status }}"
+
   build-and-test:
     name: build-and-test
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      statuses: write   # dispatched runs: report the result
     steps:
       - uses: actions/checkout@v7
+
+      - name: Report pending
+        if: env.DISPATCHED == 'true'
+        run: .github/scripts/report-status.sh "$GITHUB_JOB" pending
 
       - name: Build and test the latest nmap release
         run: |
           version=$(.github/scripts/latest-nmap-version.sh)
           echo "Building nmap $version"
           .github/scripts/build-and-test.sh "$version"
+
+      - name: Report the result
+        if: always() && env.DISPATCHED == 'true'
+        run: .github/scripts/report-status.sh "$GITHUB_JOB" "${{ job.status }}"
