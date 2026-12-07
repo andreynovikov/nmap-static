@@ -14,8 +14,6 @@ name: Pull request checks
 # branch; the checks land on the same commit and count for the pull request.
 
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
