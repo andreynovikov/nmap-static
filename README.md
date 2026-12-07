@@ -101,13 +101,22 @@ runs on every pull request to `main`:
 - `build-and-test` builds the latest nmap release with the pinned OpenSSL and
   Alpine, the same way a release is built, and runs `test_nmap_static.sh`.
 
-A ruleset on `main` requires both checks to pass before a pull request can be
-merged, and blocks force pushes and deleting the branch. Repository admins can
-still push to `main` directly.
+Two rulesets protect `main` (Settings → Rules → Rulesets):
+
+- **Protect main** blocks force pushes and deleting the branch, for everyone.
+- **Require checks on main** requires both checks to pass before a pull
+  request can be merged. Repository admins may bypass it, so they can still
+  push to `main` directly; merging a failing pull request takes a deliberate
+  override (`gh pr merge --admin`). A bypass covers every rule in its ruleset,
+  which is why the two are kept apart.
 
 GitHub starts no workflows for pull requests that a workflow opened with its
 built-in token, so the dependency update workflow starts the checks on its own
-pull requests itself.
+pull requests through `workflow_dispatch`. GitHub doesn't link the check runs
+of a dispatched run to the pull request, so such a run also reports each
+result as a commit status of the same name
+([`report-status.sh`](.github/scripts/report-status.sh)), which the ruleset
+accepts.
 
 ## Keeping the schedules alive
 
@@ -151,7 +160,7 @@ The script downloads only what `sources/` is missing:
 ```
 sources/
   nmap-7.993/                  nmap source; tarball GPG-checked against nmap-signing-key.asc
-  openssl-3.5.10/               OpenSSL source; SHA-256 pinned in the script
+  openssl-3.5.10/              OpenSSL source; SHA-256 pinned in the script
   alpine-3.22/
     alpine-minirootfs-3.22.8-x86_64.tar.gz    build container base; SHA-256 pinned
     apk/                       build packages (gcc, make, perl, zlib, ...); apk checks signatures
